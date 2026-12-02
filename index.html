@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>22K Gold Price Calculator</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#d4af37">
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #f4f4f9;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 400px;
+    }
+    h2 {
+      text-align: center;
+      color: #b8860b;
+      margin-top: 0;
+    }
+    .input-group {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #333;
+      font-size: 14px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      background-color: #d4af37;
+      color: #000;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    button:active {
+      background-color: #b8860b;
+    }
+    .results {
+      margin-top: 24px;
+      background: #fffdf5;
+      border: 1px solid #f0e68c;
+      padding: 16px;
+      border-radius: 8px;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 15px;
+      color: #444;
+    }
+    .result-row.total {
+      border-top: 2px solid #d4af37;
+      padding-top: 10px;
+      margin-bottom: 0;
+      font-weight: bold;
+      font-size: 18px;
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>22K Gold Calculator</h2>
+  
+  <div class="input-group">
+    <label for="rate">Today's 22K Gold Rate (per gram in ₹)</label>
+    <input type="number" id="rate" placeholder="e.g. 7200" step="any">
+  </div>
+
+  <div class="input-group">
+    <label for="weight">Total Gold Weight (in grams)</label>
+    <input type="number" id="weight" placeholder="e.g. 10.5" step="any">
+  </div>
+
+  <div class="input-group">
+    <label for="wastage">Making Charges / Wastage (%)</label>
+    <input type="number" id="wastage" placeholder="e.g. 12" step="any">
+  </div>
+
+  <button onclick="calculateGold()">Calculate Price</button>
+
+  <div class="results" id="results" style="display: none;">
+    <div class="result-row">
+      <span>Base Gold Value:</span>
+      <span id="baseValue">₹0.00</span>
+    </div>
+    <div class="result-row">
+      <span>Value after Wastage/Making:</span>
+      <span id="afterMaking">₹0.00</span>
+    </div>
+    <div class="result-row">
+      <span>GST (3%):</span>
+      <span id="gstAmount">₹0.00</span>
+    </div>
+    <div class="result-row total">
+      <span>Final Payable Price:</span>
+      <span id="finalPrice">₹0.00</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Format currency in Indian Rupees
+  const formatINR = (num) => {
+    return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  function calculateGold() {
+    const rate = parseFloat(document.getElementById('rate').value) || 0;
+    const weight = parseFloat(document.getElementById('weight').value) || 0;
+    const percentage = parseFloat(document.getElementById('wastage').value) || 0;
+
+    // 1. Base value
+    const baseValue = rate * weight;
+    
+    // 2. Value after adding making/wastage percentage
+    const makingCharge = baseValue * (percentage / 100);
+    const valueAfterPercentage = baseValue + makingCharge;
+
+    // 3. 3% GST on total value
+    const gst = valueAfterPercentage * 0.03;
+    const finalTotal = valueAfterPercentage + gst;
+
+    // Display results
+    document.getElementById('baseValue').innerText = formatINR(baseValue);
+    document.getElementById('afterMaking').innerText = formatINR(valueAfterPercentage);
+    document.getElementById('gstAmount').innerText = formatINR(gst);
+    document.getElementById('finalPrice').innerText = formatINR(finalTotal);
+    document.getElementById('results').style.display = 'block';
+  }
+
+  // Register Service Worker for offline functionality
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
+</script>
+
+</body>
+</html>
