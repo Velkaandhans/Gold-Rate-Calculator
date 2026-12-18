@@ -1,11 +1,55 @@
 
-const calculateBtn = document.getElementById("calculateBtn");
+const GST_RATE = 0.03;
 
-calculateBtn.addEventListener("click", calculatePrice);
+const priceModeBtn = document.getElementById("priceModeBtn");
+const wastageModeBtn = document.getElementById("wastageModeBtn");
+
+const priceCalculator = document.getElementById("priceCalculator");
+const wastageCalculator = document.getElementById("wastageCalculator");
+
+
+// =====================================
+// MODE TOGGLE
+// =====================================
+
+priceModeBtn.addEventListener("click", function () {
+    priceCalculator.style.display = "block";
+    wastageCalculator.style.display = "none";
+
+    priceModeBtn.classList.add("active");
+    wastageModeBtn.classList.remove("active");
+});
+
+wastageModeBtn.addEventListener("click", function () {
+    priceCalculator.style.display = "none";
+    wastageCalculator.style.display = "block";
+
+    wastageModeBtn.classList.add("active");
+    priceModeBtn.classList.remove("active");
+});
+
+
+// =====================================
+// CURRENCY FORMATTER
+// =====================================
+
+function formatRupees(value) {
+    return "₹" + value.toLocaleString("en-IN", {
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 4
+    });
+}
+
+
+// =====================================
+// CALCULATOR 1: JEWELLERY PRICE
+// =====================================
+
+document.getElementById("calculateBtn")
+    .addEventListener("click", calculatePrice);
 
 function calculatePrice() {
 
-    // Get input values
     const goldRate = parseFloat(
         document.getElementById("goldRate").value
     );
@@ -18,10 +62,11 @@ function calculatePrice() {
         document.getElementById("wastage").value
     );
 
-    const errorMessage = document.getElementById("errorMessage");
-    const results = document.getElementById("results");
+    const errorMessage = document.getElementById("priceError");
+    const results = document.getElementById("priceResults");
 
-    // Validate inputs
+    // Validation
+
     if (
         !Number.isFinite(goldRate) ||
         !Number.isFinite(goldWeight) ||
@@ -30,6 +75,7 @@ function calculatePrice() {
         goldWeight <= 0 ||
         wastagePercentage < 0
     ) {
+
         errorMessage.textContent =
             "Please enter valid values. Gold rate and weight must be greater than zero, and wastage cannot be negative.";
 
@@ -39,31 +85,29 @@ function calculatePrice() {
 
     errorMessage.textContent = "";
 
-    // Calculation 1: Actual gold price
+    // Actual Gold Price
+
     const actualPrice = goldRate * goldWeight;
 
-    // Calculation 2: Gold price after wastage
+    // Price After Wastage
+
     const priceAfterWastage =
         actualPrice * (1 + wastagePercentage / 100);
 
-    // Calculation 3: Wastage value
+    // Wastage Value
+
     const wastageValue = priceAfterWastage - actualPrice;
 
-    // Calculation 4: GST (3%)
-    const finalPrice = priceAfterWastage * 1.03;
+    // GST Calculation
 
-    // Calculation 5: GST value
-    const gstValue = finalPrice - priceAfterWastage;
+    const gstValue = priceAfterWastage * GST_RATE;
 
-    // Format currency to 4 decimal places
-    function formatRupees(value) {
-        return "₹" + value.toLocaleString("en-IN", {
-            minimumFractionDigits: 4,
-            maximumFractionDigits: 4
-        });
-    }
+    // Final Price
 
-    // Display results
+    const finalPrice = priceAfterWastage + gstValue;
+
+    // Display Results
+
     document.getElementById("actualPrice").textContent =
         formatRupees(actualPrice);
 
@@ -78,15 +122,142 @@ function calculatePrice() {
 
     document.getElementById("finalPrice").textContent =
         formatRupees(finalPrice);
-    // Calculate when Enter key is pressed in any input field
-document.querySelectorAll("input").forEach(input => {
-    input.addEventListener("keydown", function(event) {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            calculatePrice();
-        }
-    });
-});
 
     results.style.display = "block";
 }
+
+
+// =====================================
+// CALCULATOR 2: FIND WASTAGE PERCENTAGE
+// =====================================
+
+document.getElementById("findWastageBtn")
+    .addEventListener("click", calculateReverseWastage);
+
+function calculateReverseWastage() {
+
+    const goldRate = parseFloat(
+        document.getElementById("reverseGoldRate").value
+    );
+
+    const goldWeight = parseFloat(
+        document.getElementById("reverseGoldWeight").value
+    );
+
+    const finalAmount = parseFloat(
+        document.getElementById("finalAmount").value
+    );
+
+    const errorMessage = document.getElementById("wastageError");
+    const results = document.getElementById("wastageResults");
+
+    // Get GST selection
+
+    const gstOption = document.querySelector(
+        'input[name="gstOption"]:checked'
+    ).value;
+
+    // Validation
+
+    if (
+        !Number.isFinite(goldRate) ||
+        !Number.isFinite(goldWeight) ||
+        !Number.isFinite(finalAmount) ||
+        goldRate <= 0 ||
+        goldWeight <= 0 ||
+        finalAmount <= 0
+    ) {
+
+        errorMessage.textContent =
+            "Please enter valid values. All amounts and weight must be greater than zero.";
+
+        results.style.display = "none";
+        return;
+    }
+
+    errorMessage.textContent = "";
+
+    // Actual Gold Price
+
+    const actualPrice = goldRate * goldWeight;
+
+    // Calculate price before GST
+
+    let priceBeforeGST;
+    let gstAdjustment;
+
+    if (gstOption === "included") {
+
+        // Remove GST from the quoted amount
+
+        priceBeforeGST = finalAmount / (1 + GST_RATE);
+
+        gstAdjustment = finalAmount - priceBeforeGST;
+
+    } else {
+
+        // GST is not included
+
+        priceBeforeGST = finalAmount;
+
+        gstAdjustment = 0;
+    }
+
+    // Calculate wastage value
+
+    const wastageValue = priceBeforeGST - actualPrice;
+
+    // Calculate wastage percentage
+
+    const wastagePercentage =
+        (wastageValue / actualPrice) * 100;
+
+    // Display Results
+
+    document.getElementById("reverseActualPrice").textContent =
+        formatRupees(actualPrice);
+
+    document.getElementById("quotedAmount").textContent =
+        formatRupees(finalAmount);
+
+    document.getElementById("gstAdjustment").textContent =
+        formatRupees(gstAdjustment);
+
+    document.getElementById("priceBeforeGST").textContent =
+        formatRupees(priceBeforeGST);
+
+    document.getElementById("reverseWastageValue").textContent =
+        formatRupees(wastageValue);
+
+    document.getElementById("calculatedWastage").textContent =
+        wastagePercentage.toFixed(4) + "%";
+
+    // Display results
+
+    results.style.display = "block";
+}
+
+
+// =====================================
+// ENTER KEY SUPPORT
+// =====================================
+
+document.querySelectorAll("input").forEach(input => {
+
+    input.addEventListener("keydown", function(event) {
+
+        if (event.key === "Enter") {
+
+            event.preventDefault();
+
+            if (priceCalculator.style.display !== "none") {
+                calculatePrice();
+            } else {
+                calculateReverseWastage();
+            }
+
+        }
+
+    });
+
+});
